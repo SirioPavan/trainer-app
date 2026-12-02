@@ -41,15 +41,15 @@ Nummerierung: 1 Erste Schritte, 2 Übung erfassen, 3 Team importieren, 4 Anwesen
 6 Trainer einladen, 7 NDS-Export, 8 Turniere (Mundart). Eigene Stimmen: ungerade = Projektverantwortlicher, gerade = Stellvertretung.
 Aufnahmen kommen als Datei (Sprachmemos), werden mit Filter bereinigt (Rauschen, Klicks, Schmatzer) und Szene für Szene geschnitten.
 
-## Stand (24.11.2026, Cache v85)
+## Stand (02.12.2026, Cache v86)
 - Fertig: J+S-Coach mit Cockpit, Mannschaft anlegen, Hilfe mit 7 Videos, Feedback mit Push und Archiv, PDF-Fix iPhone.
-- Alle 8 Videos mit eigener Stimme (Sirio: 1, 5, 7, 8 · Röbby: 2, 3, 4, 6). Tipp-Kreis weiss mit schwarzem Rand (rot ging auf roten Knöpfen unter, gelb abgelehnt). Klick-Entferner nur in Stille (vorher Aussetzer mitten in Wörtern).
+- Alle 8 Videos mit eigener Stimme (Sirio: 1, 5, 7, 8 · Röbby: 2, 3, 4, 6). Tipp-Kreis rot, auf roten Knöpfen automatisch weiss mit schwarzem Rand (gelb abgelehnt). Klick-Entferner nur in Stille; Sprechpausen im Satz max. 0,4 s. Video 4: Röbbys «Liste»-Satz gehört zu Szene 2.
 - Lernvideo «J+S Kinderfussball – das Wichtigste» unter «Wissen» (Computerstimme Thorsten, stufenneutral; `tools/videos/lern.py`), später evtl. Röbbys Stimme.
 - Automatische Wochensicherung läuft (erster Lauf 24.11.2026 erfolgreich, ca. 470 KB).
 
 ## Offen / nächste Schritte
 - Video 8: Satz «une i de Lischte» → Turnierregeln sind unter «Wissen» (bei Bedarf neu sprechen)
-- Anmeldung J+S-Coach in der Datenbank prüfen, sobald erfolgt
+- F-Junioren: Ritschi (Admin, Einladung 22.10.) hat sich nie angemeldet; José (Assistenztrainer F) einladen, E-Mail fehlt noch
 - Supabase: Authentication → «Confirm email» muss aus sein (Entscheid: Anmeldung ohne Bestätigungs-Mail)
 - Name für die App finden
 - Stellvertretung: weitere Personen als GitHub-Mitarbeitende und Supabase-Mitglieder

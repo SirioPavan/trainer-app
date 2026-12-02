@@ -14,12 +14,13 @@ const list = []; let n = 0, scene = 0;
     #vcap{position:fixed;left:14px;right:14px;bottom:104px;z-index:9999;background:#141414;color:#fff;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.35);border-left:6px solid #D2161E;font-family:'Source Sans 3',sans-serif}
     #vcap b{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:30px;color:#FF6B70;line-height:1;min-width:26px}
     #vcap span{font-size:18px;line-height:1.3;font-weight:600}
-    #vtap{position:fixed;z-index:9998;border-radius:50%;border:4px solid #FFFFFF;background:rgba(255,255,255,.25);box-shadow:0 0 0 2px #141414,inset 0 0 0 2px #141414;pointer-events:none;display:none;transform:translate(-50%,-50%)}` });
+    #vtap{position:fixed;z-index:9998;border-radius:50%;border:4px solid #D2161E;background:rgba(210,22,30,.18);pointer-events:none;display:none;transform:translate(-50%,-50%)}
+    #vtap.w{border-color:#fff;background:rgba(255,255,255,.25);box-shadow:0 0 0 2px #141414,inset 0 0 0 2px #141414}` });
   await p.evaluate(() => { const c = document.createElement('div'); c.id = 'vcap'; c.style.display = 'none'; document.body.append(c); const t = document.createElement('div'); t.id = 'vtap'; document.body.append(t); });
 
   const snap = async (sec, click = false) => { const f = `${OUT}/${String(n++).padStart(4, '0')}.jpg`; await p.screenshot({ path: f, type: 'jpeg', quality: 92 }); list.push({ f, d: sec, scene, click }); };
   const cap = async (num, txt) => { scene = num; await p.evaluate(([num, txt]) => { const c = document.getElementById('vcap'); c.style.display = 'flex'; c.innerHTML = `<b>${num}</b><span>${txt}</span>`; }, [num, txt]); };
-  const ring = (x, y, s) => p.evaluate(([x, y, s]) => { const t = document.getElementById('vtap'); Object.assign(t.style, { left: x + 'px', top: y + 'px', width: s + 'px', height: s + 'px', display: 'block' }); }, [x, y, s]);
+  const ring = (x, y, s) => p.evaluate(([x, y, s]) => { const t = document.getElementById('vtap'); t.style.display = 'none'; let e = document.elementFromPoint(x, y), red = false; while (e && e !== document.documentElement) { const m = getComputedStyle(e).backgroundColor.match(/[\d.]+/g); if (m && (m.length < 4 || +m[3] > 0.5)) { red = +m[0] > 150 && +m[1] < 100 && +m[2] < 100; break; } e = e.parentElement; } t.classList.toggle('w', red); Object.assign(t.style, { left: x + 'px', top: y + 'px', width: s + 'px', height: s + 'px', display: 'block' }); }, [x, y, s]);
   const noTap = () => p.evaluate(() => { document.getElementById('vtap').style.display = 'none'; });
   const pulse = async (x, y) => { await ring(x, y, 64); await snap(0.25); await ring(x, y, 50); await snap(0.25); await ring(x, y, 42); await snap(0.35, true); };
   const tap = async (sel, after = 1.6) => { const el = await p.$(sel); await el.scrollIntoViewIfNeeded(); const bx = await el.boundingBox();

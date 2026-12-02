@@ -101,6 +101,16 @@ if own:
         while st > 0 and soft[st - 1]: st -= 1
         while en < len(soft) - 1 and soft[en + 1]: en += 1
         seg = seg[max(0, st * win - int(.12 * SR)):min(len(seg), (en + 1) * win + int(.25 * SR))]
+        w2 = int(.02 * SR); r2 = np.array([np.sqrt(np.mean(seg[i:i + w2] ** 2)) for i in range(0, len(seg) - w2, w2)]) < 10 ** (-50 / 20)
+        keep, i, MAXP = np.ones(len(seg), bool), 0, 20   # Pausen über 0.4 s (20 × 20 ms) mitten im Satz auf 0.4 s kürzen
+        while i < len(r2):
+            if r2[i]:
+                j = i
+                while j < len(r2) and r2[j]: j += 1
+                if j - i > MAXP and i > 0 and j < len(r2): keep[(i + MAXP // 2) * w2:(j - MAXP // 2) * w2] = False
+                i = j
+            else: i += 1
+        seg = seg[keep]
         f = int(.08 * SR); seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f); vo.append(seg)
     vo.append(np.zeros(1, dtype=np.float32))   # Schlusskarte ohne Stimme
     assert len(vo) == len(texts) + 1, "Anzahl Schnitte passt nicht zu den Szenen"
