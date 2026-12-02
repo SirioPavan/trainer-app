@@ -19,7 +19,7 @@ const forLevel = (x, lv, lvs = [lv]) => x.team_id === TEAM || (x.also_teams || [
 /* Gemeinsamer Zustand, den die Oberfläche liest */
 export const state = {
   mode: "demo", user: null, role: "admin", team: { id: TEAM, name: lastTeamName(), level: "E" }, teams: [],
-  exercises: [], templates: [], trainings: [], tournaments: [], players: [], attendance: {}, leaders: {}, avail: {}, people: [], documents: [], docUrls: {}, links: []
+  exercises: [], templates: [], trainings: [], tournaments: [], players: [], attendance: {}, absence: {}, leaders: {}, avail: {}, people: [], documents: [], docUrls: {}, links: []
 };
 
 let sb = null;
@@ -137,16 +137,17 @@ async function load() {
   state.tournaments = (tu.data || []).map(normU);
   state.players = pl.data || [];
   const ids = state.trainings.map(t => t.id);
-  state.attendance = {};
+  state.attendance = {}; state.absence = {};
+  const absOf = (ev, a) => { if (a.absence) (state.absence[ev] ||= {})[a.player_id] = a.absence; };
   if (ids.length) {
     const { data } = await sb.from("attendance").select("*").in("training_id", ids);
-    (data || []).forEach(a => { (state.attendance[a.training_id] ||= {})[a.player_id] = a.present; });
+    (data || []).forEach(a => { (state.attendance[a.training_id] ||= {})[a.player_id] = a.present; absOf(a.training_id, a); });
   }
   // Turnier- und Leiter-Anwesenheit (Tabellen ab 10_nds_turniere.sql)
   const tid = state.tournaments.map(u => u.id);
   if (tid.length) {
     const { data, error } = await sb.from("tournament_attendance").select("*").in("tournament_id", tid);
-    if (!error) (data || []).forEach(a => { (state.attendance[a.tournament_id] ||= {})[a.player_id] = a.present; });
+    if (!error) (data || []).forEach(a => { (state.attendance[a.tournament_id] ||= {})[a.player_id] = a.present; absOf(a.tournament_id, a); });
   }
   // Trainer-Einsatz (Tabelle ab 20_trainer_einsatz.sql)
   state.avail = {};
@@ -319,7 +320,8 @@ function addDemoHistory(d) {
     const iso = dt.toISOString().slice(0, 10), id = "hist-" + iso;
     d.trainings.push({ id, date: iso, start_time: wd === 1 ? "17:00" : "18:30", end_time: wd === 1 ? "18:30" : "20:00", place: "grass",
       thema: "Rasentraining", blocks: [], note: "Beispiel-Anwesenheit (Vorführung)" });
-    d.attendance[id] = {}; kids.forEach((p, i) => d.attendance[id][p.id] = rnd() < (i === 5 ? 0.5 : i % 4 === 0 ? 0.7 : 0.88));
+    d.attendance[id] = {}; (d.absence ||= {})[id] = {}; kids.forEach((p, i) => { const da = d.attendance[id][p.id] = rnd() < (i === 5 ? 0.5 : i % 4 === 0 ? 0.7 : 0.88);
+      if (!da) d.absence[id][p.id] = rnd() < (i === 5 ? 0.3 : 0.75) ? "abgemeldet" : "unentschuldigt"; });
   }
 }
 // Vorführung mit zwei getrennten Mannschaften: E (Beispieldaten) und G (leer gestartet, Plan automatisch erzeugt)
@@ -359,14 +361,14 @@ function loadDemo() {
   if (state.forced && team.level === "E" && !d.trainings.some(t => String(t.id).startsWith("hist-"))) addDemoHistory(d);
   state.trainings = d.trainings.map(t => ({ ...t, start: t.start_time, end: t.end_time, tpl: t.template_id }));
   state.tournaments = d.tournaments.map(normU);
-  state.players = d.players; state.attendance = d.attendance; state.people = d.people; state.leaders = d.leaders || {}; state.avail = d.avail || {}; state.team.minTrainers = d.minTrainers ?? 2; state.role = new URLSearchParams(location.search).has("coach") ? "coach" : "admin"; state.links = d.links || []; state.owner = true; state.fbOpen = demoFb().filter(x => !x.done).length;
+  state.players = d.players; state.attendance = d.attendance; state.absence = d.absence || {}; state.people = d.people; state.leaders = d.leaders || {}; state.avail = d.avail || {}; state.team.minTrainers = d.minTrainers ?? 2; state.role = new URLSearchParams(location.search).has("coach") ? "coach" : "admin"; state.links = d.links || []; state.owner = true; state.fbOpen = demoFb().filter(x => !x.done).length;
   demoOwn = d.ownEx || []; demoOwn.forEach(r => state.exercises.push(normEx(r)));
   state.user = { email: "demo", id: "demo-u1" };
 }
 function saveDemo() {
   try {
     localStorage.setItem(demoKey(), JSON.stringify({
-      trainings: state.trainings, players: state.players, attendance: state.attendance,
+      trainings: state.trainings, players: state.players, attendance: state.attendance, absence: state.absence,
       people: state.people, links: state.links, leaders: state.leaders, ownEx: demoOwn, avail: state.avail, minTrainers: state.team.minTrainers,
       tournaments: state.tournaments.map(u => ({ ...u, time_text: u.time, organizer: u.org, category: u.cat }))
     }));
@@ -379,18 +381,21 @@ async function run(q) { const { error } = await q; if (error) throw error; }
 
 // Trainings und Turniere teilen sich die Anwesenheits-Logik, liegen aber in getrennten Tabellen
 const attTable = id => state.tournaments.some(u => u.id === id) ? ["tournament_attendance", "tournament_id"] : ["attendance", "training_id"];
-export async function setAttendance(eventId, playerId, present) {
+// absence: null | "abgemeldet" | "unentschuldigt" (nur wenn nicht anwesend; zählt nicht für NDS)
+export async function setAttendance(eventId, playerId, present, absence = null) {
+  if (present) absence = null;
   (state.attendance[eventId] ||= {})[playerId] = present;
+  const ab = (state.absence[eventId] ||= {}); if (absence) ab[playerId] = absence; else delete ab[playerId];
   if (state.mode === "demo") return saveDemo();
   const [tb, key] = attTable(eventId);
-  await run(sb.from(tb).upsert({ [key]: eventId, player_id: playerId, present }));
+  await run(sb.from(tb).upsert({ [key]: eventId, player_id: playerId, present, absence }));
 }
 export async function setAllAttendance(eventId, present) {
-  const map = (state.attendance[eventId] = {});
+  const map = (state.attendance[eventId] = {}); state.absence[eventId] = {};
   state.players.filter(p => p.active !== false).forEach(p => map[p.id] = present);
   if (state.mode === "demo") return saveDemo();
   const [tb, key] = attTable(eventId);
-  if (present) await run(sb.from(tb).upsert(Object.keys(map).map(p => ({ [key]: eventId, player_id: p, present: true }))));
+  if (present) await run(sb.from(tb).upsert(Object.keys(map).map(p => ({ [key]: eventId, player_id: p, present: true, absence: null }))));
   else await run(sb.from(tb).delete().eq(key, eventId));
 }
 export async function setLeader(eventId, userId, present) {

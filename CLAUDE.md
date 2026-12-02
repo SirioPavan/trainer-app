@@ -41,10 +41,11 @@ Nummerierung: 1 Erste Schritte, 2 Übung erfassen, 3 Team importieren, 4 Anwesen
 6 Trainer einladen, 7 NDS-Export, 8 Turniere (Mundart). Eigene Stimmen: ungerade = Projektverantwortlicher, gerade = Stellvertretung.
 Aufnahmen kommen als Datei (Sprachmemos), werden mit Filter bereinigt (Rauschen, Klicks, Schmatzer) und Szene für Szene geschnitten.
 
-## Stand (02.12.2026, Cache v86)
+## Stand (02.12.2026, Cache v87)
 - Fertig: J+S-Coach mit Cockpit, Mannschaft anlegen, Hilfe mit 7 Videos, Feedback mit Push und Archiv, PDF-Fix iPhone.
 - Alle 8 Videos mit eigener Stimme (Sirio: 1, 5, 7, 8 · Röbby: 2, 3, 4, 6). Tipp-Kreis rot, auf roten Knöpfen automatisch weiss mit schwarzem Rand (gelb abgelehnt). Klick-Entferner nur in Stille; Sprechpausen im Satz max. 0,4 s. Video 4: Röbbys «Liste»-Satz gehört zu Szene 2.
 - Lernvideo «J+S Kinderfussball – das Wichtigste» unter «Wissen» (Computerstimme Thorsten, stufenneutral; `tools/videos/lern.py`), später evtl. Röbbys Stimme.
+- Abmeldungen (Vorschlag Röbby): Antippen schaltet da → abgemeldet → unentschuldigt → leer; Spalte `absence` in `attendance`/`tournament_attendance` (Migration abmeldung_33), Anzeige im Kader und in der Statistik «Abmeldungen»; NDS zählt nur «da».
 - Automatische Wochensicherung läuft (erster Lauf 24.11.2026 erfolgreich, ca. 470 KB).
 
 ## Offen / nächste Schritte
