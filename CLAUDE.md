@@ -49,7 +49,7 @@ Aufnahmen kommen als Datei (Sprachmemos), werden mit Filter bereinigt (Rauschen,
 
 ## Offen / nächste Schritte
 - Video 8: Satz «une i de Lischte» → Turnierregeln sind unter «Wissen» (bei Bedarf neu sprechen)
-- F-Junioren: Ritschi (Admin, Einladung 22.10.) hat sich nie angemeldet; José (Assistenztrainer F) einladen, E-Mail fehlt noch
+- F-Junioren: José als Admin eingeladen (02.12.), Anmeldung prüfen; Ritschis Einladung (22.10.) nie genutzt
 - Supabase: Authentication → «Confirm email» muss aus sein (Entscheid: Anmeldung ohne Bestätigungs-Mail)
 - Name für die App finden
 - Stellvertretung: weitere Personen als GitHub-Mitarbeitende und Supabase-Mitglieder
