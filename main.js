@@ -660,7 +660,7 @@ const genTabs = () => !edOn() ? "" : `<div class="chips" role="group" aria-label
 function bindGenTabs() { V.querySelectorAll("[data-gt]").forEach(b => b.onclick = () => { genTab = b.dataset.gt; render(); }); }
 const ED_TOOLS = [
   ["A", "Team Rot", "dot a"], ["B", "Team Blau", "dot b"], ["J", "Joker", "dot j"], ["c", "Hütchen", "cone"],
-  ["ball", "Ball", "ball"], ["hoop", "Reifen", "hoop"], ["m", "Minitor", "mini"], ["G", "Grosses Tor", "goal"],
+  ["ball", "Ball", "ball"], ["hoop", "Reifen", "hoop"], ["bench", "Bänkli", "bench"], ["m", "Minitor", "mini"], ["G", "Grosses Tor", "goal"],
   ["run", "Laufweg", "arr"], ["pass", "Pass", "arr dash"], ["drib", "Dribbling", "arr wave"], ["shot", "Schuss", "arr shot"],
   ["del", "Löschen", "erase"]];
 const ED_ARROWS = ["run", "pass", "drib", "shot"];
@@ -733,12 +733,16 @@ function viewEditor(modeBar) {
     const push = it => { edHist.push(JSON.stringify(x.items)); if (edHist.length > 40) edHist.shift(); x.items.push(it); };
     if (edTool === "del") {
       let best = -1, bd = 5;
-      x.items.forEach((it, i) => { const pts = ED_ARROWS.includes(it[0]) ? [[it[1], it[2]], [it[3], it[4]], [(it[1] + it[3]) / 2, (it[2] + it[4]) / 2]] : typeof it[1] === "number" ? [[it[1], it[2] ?? 32]] : it[0] === "G" ? [[it[1] === "L" ? 0 : 100, 32]] : [];
+      x.items.forEach((it, i) => { const pts = ED_ARROWS.includes(it[0]) ? [[it[1], it[2]], [it[3], it[4]], [(it[1] + it[3]) / 2, (it[2] + it[4]) / 2]] : ["bench", "mat", "box"].includes(it[0]) ? [[it[1] + it[3] / 2, it[2] + it[4] / 2], [it[1] + Math.min(it[3], it[4]) / 2, it[2] + Math.min(it[3], it[4]) / 2], [it[1] + it[3] - Math.min(it[3], it[4]) / 2, it[2] + it[4] - Math.min(it[3], it[4]) / 2]] : typeof it[1] === "number" ? [[it[1], it[2] ?? 32]] : it[0] === "G" ? [[it[1] === "L" ? 0 : 100, 32]] : [];
         pts.forEach(([a, b]) => { const dd = Math.hypot(a - px, b - py); if (dd < bd) { bd = dd; best = i; } }); });
       if (best >= 0) { edHist.push(JSON.stringify(x.items)); x.items.splice(best, 1); }
     } else if (edTool === "ball") {
       const pl = x.items.find(it => ["A", "B", "J"].includes(it[0]) && Math.hypot(it[1] - px, it[2] - py) < 3.5);
       if (pl) { edHist.push(JSON.stringify(x.items)); pl[3] = pl[3] ? 0 : 1; } else push(["ball", px, py]);
+    } else if (edTool === "bench") {   // Bänkli (ca. 4 m): Tippen setzt es quer, Tippen auf ein Bänkli dreht es
+      const bk = x.items.find(it => it[0] === "bench" && px >= it[1] - 1.5 && px <= it[1] + it[3] + 1.5 && py >= it[2] - 1.5 && py <= it[2] + it[4] + 1.5);
+      if (bk) { edHist.push(JSON.stringify(x.items)); const cx = bk[1] + bk[3] / 2, cy = bk[2] + bk[4] / 2; [bk[3], bk[4]] = [bk[4], bk[3]]; bk[1] = cx - bk[3] / 2; bk[2] = cy - bk[4] / 2; }
+      else push(["bench", Math.max(0, Math.min(86, px - 7)), Math.max(0, Math.min(62, py - 1)), 14, 2.2]);
     } else if (edTool === "G") push(["G", px < 50 ? "L" : "R"]);
     else if (edTool === "m") push(["m", px, py, px < 50 ? 1 : 0]);
     else if (["A", "B", "J"].includes(edTool)) push([edTool, px, py, 0]);
@@ -762,6 +766,7 @@ function edHint() {
   if (edTool === "del") return "Tippe auf ein Element, um es zu entfernen.";
   if (ED_ARROWS.includes(edTool)) return edPend ? "Start gesetzt (roter Ring). Jetzt auf das Ziel tippen." : "Pfeil vom Start zum Ziel ziehen, oder zuerst auf den Start und dann auf das Ziel tippen.";
   if (edTool === "ball") return "Tippe ins Feld für einen Ball. Auf ein Kind tippen gibt ihm einen Ball (nochmals tippen nimmt ihn weg).";
+  if (edTool === "bench") return "Tippe ins Feld für ein Bänkli. Tippe auf ein Bänkli, um es zu drehen.";
   if (edTool === "G") return "Tippe links oder rechts, um ein grosses Tor zu setzen.";
   return "Tippe ins Feld, um das Element zu setzen.";
 }

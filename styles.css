@@ -603,6 +603,7 @@ body[data-view="trainings"] main>.card.list>.row{background:var(--surface);borde
 .ic.cone{width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:14px solid #FF8A1F}
 .ic.ball{border-radius:50%;background:#fff;border:2px solid #222;width:12px;height:12px}
 .ic.hoop{border-radius:50%;border:3px solid #E8B800}
+.ic.bench{width:18px;height:5px;margin-top:5px;border-radius:2px;background:#8A5A2B;box-shadow:inset 0 0 0 1px #2a1a0a}
 .ic.mini{border:2px solid currentColor;border-right:0;width:8px}
 .ic.goal{border:2px solid currentColor;border-right:0;width:12px;height:14px}
 .ic.arr{height:2px;background:currentColor;margin-top:7px}
