@@ -23,7 +23,7 @@ NDS-Export, Übungen mit Skizzen. Mehrere Mannschaften, strikt getrennt. Kostenl
 - **Bei jeder Veröffentlichung** `CACHE` in `sw.js` erhöhen (fcs-trainer-vNN). Bei neuen Videos zusätzlich `VID_V` in `main.js`.
 - Commit auf `main` = live. Nur veröffentlichen, was der Benutzer freigegeben hat; «noch nichts bauen» heisst: nur notieren.
 - **Nie ins Repo:** Schlüssel (service_role, DB-Passwort, VAPID privat), echte Kinderdaten, private SQL mit E-Mails,
-  Sprachaufnahmen. Diese liegen beim Projektverantwortlichen (OneDrive, Ordner «Trainer App»).
+  Sprachaufnahmen. Diese liegen beim Projektverantwortlichen: `C:\Users\sirio\Privat\OneDrive\SIPA\7 - FC Seuzach\Trainer App` (privates OneDrive, seit Dez 2026; vorher Adato-OneDrive).
 - Datenschutz: Demo nur mit erfundenen Namen. Kindernamen nie in Videos, Screenshots oder öffentlichen Dateien.
 - Sprache in der App: Deutsch (Schweiz, «ss» statt «ß»), Trainer werden geduzt.
 - Testen vor dem Veröffentlichen: Demo lokal (`python3 -m http.server 8765`) mit Playwright, Handy- und PC-Breite, keine JS-Fehler.
