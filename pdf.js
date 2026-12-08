@@ -196,7 +196,10 @@ function exBlock(b, place, L = DENSE[0]) {
   const e = ex(b.ex);
   const ph = `<div class="pdf-ph" style="border-color:${pc(b.ph)}"><i style="background:${pc(b.ph)}"></i>${esc(PH[b.ph]?.t || b.ph)}<span>${b.min} Min.</span></div>`;
   if (!e) return `<section class="pdf-ex">${ph}<p class="pdf-mut">Übung nicht gefunden.</p></section>`;
-  const sk = e.d ? `<div class="pdf-sk" style="width:${L.sk}px">${sketchImg(e.d, place, L.sk)}</div>` : "";
+  const ph0 = typeof e.photo === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(e.photo);
+  const pw = ph0 ? Math.round(Math.min(L.sk, L.sk * 1.1 * (e.photo_ar || 1.4) / 1.4)) : 0, phh = ph0 ? Math.round(pw / (e.photo_ar || 1.4)) : 0;
+  const sk = ph0 ? `<div class="pdf-sk" style="width:${L.sk}px"><img src="${e.photo}" width="${pw}" height="${phh}" alt="" style="border-radius:6px"></div>`
+    : e.d ? `<div class="pdf-sk" style="width:${L.sk}px">${sketchImg(e.d, place, L.sk)}</div>` : "";
   return `<section class="pdf-ex">${ph}<div class="pdf-exb">${sk}<div class="pdf-ext">
     <h4>${esc(e.name)}${e.page ? `<span class="pdf-pg">${/^\d/.test(e.page) ? "S. " : ""}${esc(e.page)}</span>` : ""}</h4>
     ${e.org ? `<p><b>Organisation:</b> ${esc(e.org)}</p>` : ""}

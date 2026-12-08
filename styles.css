@@ -657,3 +657,8 @@ body[data-view="trainings"] main>.card.list>.row{background:var(--surface);borde
 .att button[data-st="un"] .dot{background:#E07B00;border-color:#E07B00}
 .atthint{margin:0 0 6px}.atthint b{font-weight:700}.atthint .h-ab{color:#8a8383}.atthint .h-un{color:#D06F00}
 .ks.abs{grid-template-columns:minmax(0,1fr) auto}.ks .kv .pill{font-size:12px}.pill.warn{background:#E07B00;color:#fff}
+
+/* Foto statt Skizze */
+.exphoto{display:block;width:100%;max-height:420px;object-fit:contain;background:#111;border-radius:12px}
+.card.ex>.exphoto{border-radius:var(--r,14px) var(--r,14px) 0 0}
+.edphoto{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.edphoto .lbl{flex:1 1 100%;margin:0}

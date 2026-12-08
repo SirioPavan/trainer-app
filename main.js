@@ -430,7 +430,7 @@ function exCard(e, idx, t, surface, preview) {
   const swapList = !t ? [] : state.exercises.filter(x => x.ph === bph || x.id === e.id)
     .sort((x, y) => (x.place !== t.place && !x.both) - (y.place !== t.place && !y.both) || x.name.localeCompare(y.name, "de"));
   const swapOpts = swapList.map(o => `<option value="${o.id}" ${o.id === e.id ? "selected" : ""}>${esc(o.name)} · ${o.both ? "Halle/Rasen" : PLACE[o.place]}</option>`).join("");
-  return `<article class="card ex">${e.d ? drawDiagram(surface ? { ...e.d, s: surface } : e.d) : ""}
+  return `<article class="card ex">${PHOTO_OK(e.photo) ? `<img class="exphoto" src="${e.photo}" alt="Foto zur Übung ${esc(e.name)}">` : e.d ? drawDiagram(surface ? { ...e.d, s: surface } : e.d) : ""}
     <div class="body">
       <div class="tr"><h3>${esc(e.name)}</h3>${e.page ? `<span class="pg">${/^\d/.test(e.page) ? "S. " : ""}${esc(e.page)}</span>` : ""}</div>
       ${e.org ? `<p><span class="lbl">Organisation:</span> ${esc(e.org)}</p>` : ""}
@@ -668,9 +668,16 @@ function edFrom(e, fromGen) {
   const name = (e?.name || "").replace(/ – angepasst$/, "");
   return { id: !fromGen && e?.id && String(e.id).startsWith("own-") ? e.id : null, name, ph: e?.ph || "sp", place: e?.place || "hall", both: !!e?.both,
     org: e?.org || "", ablauf: e?.ablauf || [e?.offen, e?.ueben].filter(Boolean).join(" "), wett: e?.wett || "", coach: (e?.coach || []).join("\n"), var: e?.var || "",
-    items: JSON.parse(JSON.stringify(e?.d?.items || [])), full: !!e?.d?.full };
+    items: JSON.parse(JSON.stringify(e?.d?.items || [])), full: !!e?.d?.full, photo: PHOTO_OK(e?.photo) ? e.photo : "", photo_ar: e?.photo_ar || 0 };
 }
 let edDrag = null;
+// Bänkli & Co.: Mittelpunkt und Enden der Längsachse (berücksichtigt die Drehung it[6])
+function boxAxis(it) { const cx = it[1] + it[3] / 2, cy = it[2] + it[4] / 2, long = Math.max(it[3], it[4]) / 2;
+  const ang = ((+it[6] || 0) + (it[4] > it[3] ? 90 : 0)) * Math.PI / 180, dx = Math.cos(ang) * long, dy = Math.sin(ang) * long;
+  return { cx, cy, a: [cx - dx, cy - dy], b: [cx + dx, cy + dy] }; }
+function segDist(p, a, b) { const vx = b[0] - a[0], vy = b[1] - a[1], L = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / L));
+  return Math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vy); }
+const PHOTO_OK = s => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
 function edSketch() {
   const extra = edDrag && edDrag.to ? [[edTool, edDrag.from[0], edDrag.from[1], edDrag.to[0], edDrag.to[1]]] : [];
   const d = { s: edEx.place === "hall" ? "hall" : "grass", full: edEx.full, items: edEx.items.concat(extra) };
@@ -690,13 +697,16 @@ function viewEditor(modeBar) {
      <div class="frow">
        <label class="lbl">Phase<select name="ph">${Object.entries({ auf: "Auffangen", ein: "Einleitung", sp: "Fussball spielen", le: "Fussball spielen lernen", vi: "Vielseitigkeit", aus: "Ausklang" }).map(([k, l]) => opt(k, x.ph, l)).join("")}</select></label>
        <label class="lbl">Ort<select name="where">${opt("hall", x.both ? "" : x.place, "Halle")}${opt("grass", x.both ? "" : x.place, "Rasen")}${opt("both", x.both ? "both" : "", "Halle und Rasen")}</select></label></div>
-     <span class="lbl">Skizze</span>
+     <div class="edphoto"><span class="lbl">Skizze ${x.photo ? "– ersetzt durch Foto" : "oder Foto"}</span>
+       <label class="btn ghost small">${x.photo ? "Anderes Foto" : "📷 Foto statt Skizze"}<input type="file" accept="image/*" id="edpic" hidden></label>
+       ${x.photo ? `<button type="button" class="btn ghost small" data-ed="nophoto">Foto entfernen</button>` : ""}</div>
+     ${x.photo ? `<img class="exphoto" src="${x.photo}" alt="Foto zur Übung">` : `
      <div class="edtools" role="toolbar" aria-label="Werkzeuge">${ED_TOOLS.map(([k, l, c]) => `<button type="button" class="edtool" data-tool="${k}" aria-pressed="${edTool === k}"><i class="ic ${c}" aria-hidden="true"></i>${l}</button>`).join("")}</div>
      <div class="edfield${ED_ARROWS.includes(edTool) ? " draw" : ""}" id="edfield" aria-label="Spielfeld: tippen, um das gewählte Element zu setzen">${edSketch()}</div>
      <p class="small muted" id="edhint">${edHint()}</p>
      <div class="btnrow"><button type="button" class="btn ghost small" data-ed="undo" ${edHist.length ? "" : "disabled"}>Rückgängig</button>
        <button type="button" class="btn ghost small" data-ed="clear">Skizze leeren</button>
-       <label class="chk small"><input type="checkbox" name="full" ${x.full ? "checked" : ""}> Mittellinie und Strafräume</label></div>
+       <label class="chk small"><input type="checkbox" name="full" ${x.full ? "checked" : ""}> Mittellinie und Strafräume</label></div>`}
      ${ta("org", "Organisation", 2, "Feld, Material, Gruppen")}
      ${ta("ablauf", "Ablauf", 4, "Was passiert, Schritt für Schritt")}
      ${ta("wett", "Ziel / Wettkampf", 2, "Wer gewinnt? Was zählt?")}
@@ -709,7 +719,14 @@ function viewEditor(modeBar) {
   V.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { libMode = b.dataset.mode; render(); });
   const f = V.querySelector("#edf"), fld = V.querySelector("#edfield");
   const read = () => { ["name", "org", "ablauf", "wett", "coach", "var"].forEach(k => x[k] = f[k].value); x.ph = f.ph.value;
-    x.both = f.where.value === "both"; x.place = x.both ? (x.place === "hall" ? "hall" : "grass") : f.where.value; x.full = f.full.checked; };
+    x.both = f.where.value === "both"; x.place = x.both ? (x.place === "hall" ? "hall" : "grass") : f.where.value; if (f.full) x.full = f.full.checked; };
+  const pic = V.querySelector("#edpic");
+  pic.onchange = async () => { const file = pic.files[0]; if (!file) return; read();
+    try { const r = await shrinkPhoto(file); x.photo = r.src; x.photo_ar = r.ar; render(); } catch { toast("Foto konnte nicht gelesen werden", true); } };
+  if (!fld) { V.querySelector('[data-ed="nophoto"]').onclick = () => { read(); x.photo = ""; x.photo_ar = 0; render(); };
+    V.querySelectorAll('[data-ed="new"]').forEach(b => b.onclick = () => { edEx = edFrom(null); edHist = []; edPend = null; render(); });
+    f.oninput = () => read(); f.onsubmit = e => { e.preventDefault(); read(); saveEd(); }; return; }
+  if (V.querySelector('[data-ed="nophoto"]')) V.querySelector('[data-ed="nophoto"]').onclick = () => { read(); x.photo = ""; render(); };
   const redraw = () => { fld.innerHTML = edSketch(); V.querySelector("#edhint").textContent = edHint(); const u = V.querySelector('[data-ed="undo"]'); u.disabled = !edHist.length; };
   f.oninput = () => { const pl = x.place, fu = x.full; read(); if (pl !== x.place || fu !== x.full) redraw(); };
   V.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => { edTool = b.dataset.tool; edPend = null;
@@ -733,15 +750,15 @@ function viewEditor(modeBar) {
     const push = it => { edHist.push(JSON.stringify(x.items)); if (edHist.length > 40) edHist.shift(); x.items.push(it); };
     if (edTool === "del") {
       let best = -1, bd = 5;
-      x.items.forEach((it, i) => { const pts = ED_ARROWS.includes(it[0]) ? [[it[1], it[2]], [it[3], it[4]], [(it[1] + it[3]) / 2, (it[2] + it[4]) / 2]] : ["bench", "mat", "box"].includes(it[0]) ? [[it[1] + it[3] / 2, it[2] + it[4] / 2], [it[1] + Math.min(it[3], it[4]) / 2, it[2] + Math.min(it[3], it[4]) / 2], [it[1] + it[3] - Math.min(it[3], it[4]) / 2, it[2] + it[4] - Math.min(it[3], it[4]) / 2]] : typeof it[1] === "number" ? [[it[1], it[2] ?? 32]] : it[0] === "G" ? [[it[1] === "L" ? 0 : 100, 32]] : [];
+      x.items.forEach((it, i) => { const pts = ED_ARROWS.includes(it[0]) ? [[it[1], it[2]], [it[3], it[4]], [(it[1] + it[3]) / 2, (it[2] + it[4]) / 2]] : ["bench", "mat", "box"].includes(it[0]) ? (({ cx, cy, a, b }) => [[cx, cy], a, b])(boxAxis(it)) : typeof it[1] === "number" ? [[it[1], it[2] ?? 32]] : it[0] === "G" ? [[it[1] === "L" ? 0 : 100, 32]] : [];
         pts.forEach(([a, b]) => { const dd = Math.hypot(a - px, b - py); if (dd < bd) { bd = dd; best = i; } }); });
       if (best >= 0) { edHist.push(JSON.stringify(x.items)); x.items.splice(best, 1); }
     } else if (edTool === "ball") {
       const pl = x.items.find(it => ["A", "B", "J"].includes(it[0]) && Math.hypot(it[1] - px, it[2] - py) < 3.5);
       if (pl) { edHist.push(JSON.stringify(x.items)); pl[3] = pl[3] ? 0 : 1; } else push(["ball", px, py]);
-    } else if (edTool === "bench") {   // Bänkli (ca. 4 m): Tippen setzt es quer, Tippen auf ein Bänkli dreht es
-      const bk = x.items.find(it => it[0] === "bench" && px >= it[1] - 1.5 && px <= it[1] + it[3] + 1.5 && py >= it[2] - 1.5 && py <= it[2] + it[4] + 1.5);
-      if (bk) { edHist.push(JSON.stringify(x.items)); const cx = bk[1] + bk[3] / 2, cy = bk[2] + bk[4] / 2; [bk[3], bk[4]] = [bk[4], bk[3]]; bk[1] = cx - bk[3] / 2; bk[2] = cy - bk[4] / 2; }
+    } else if (edTool === "bench") {   // Bänkli (ca. 4 m): Tippen setzt es quer, jedes Tippen aufs Bänkli dreht es um 45° (auch schräg)
+      const bk = x.items.find(it => it[0] === "bench" && (({ a, b }) => segDist([px, py], a, b))(boxAxis(it)) < 2.5);
+      if (bk) { edHist.push(JSON.stringify(x.items)); while (bk.length < 6) bk.push(null); bk[6] = ((+bk[6] || 0) + 45) % 180; }
       else push(["bench", Math.max(0, Math.min(86, px - 7)), Math.max(0, Math.min(62, py - 1)), 14, 2.2]);
     } else if (edTool === "G") push(["G", px < 50 ? "L" : "R"]);
     else if (edTool === "m") push(["m", px, py, px < 50 ? 1 : 0]);
@@ -755,18 +772,26 @@ function viewEditor(modeBar) {
     if (k === "clear" && x.items.length) { edHist.push(JSON.stringify(x.items)); x.items = []; edPend = null; redraw(); }
     if (k === "new") { edEx = edFrom(null); edHist = []; edPend = null; render(); }
   });
-  f.onsubmit = e => {
-    e.preventDefault(); read();
+  f.onsubmit = e => { e.preventDefault(); read(); saveEd(); };
+  function saveEd() {
     if (!x.name.trim()) { toast("Bitte einen Namen eingeben", true); return; }
     const g = { ...x, coach: x.coach.split("\n").map(c => c.trim()).filter(Boolean), d: x.items.length ? { s: x.place === "hall" ? "hall" : "grass", ...(x.full ? { full: true } : {}), items: x.items } : null };
     act(async () => { const id = await db.saveOwnExercise(g); edEx = null; edHist = []; edPend = null; genTab = "gen"; libMode = "ex"; go({ tab: "uebungen", exercise: id }); }, x.id ? "Übung gespeichert" : "Eigene Übung gespeichert");
-  };
+  }
+}
+// Foto verkleinern (max. 1000 px, JPEG) – wird direkt in der Übung gespeichert
+function shrinkPhoto(file) {
+  return new Promise((ok, no) => { const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1000 / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+      const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(im, 0, 0, w, h); URL.revokeObjectURL(url);
+      ok({ src: c.toDataURL("image/jpeg", 0.72), ar: +(w / h).toFixed(3) }); };
+    im.onerror = () => { URL.revokeObjectURL(url); no(); }; im.src = url; });
 }
 function edHint() {
   if (edTool === "del") return "Tippe auf ein Element, um es zu entfernen.";
   if (ED_ARROWS.includes(edTool)) return edPend ? "Start gesetzt (roter Ring). Jetzt auf das Ziel tippen." : "Pfeil vom Start zum Ziel ziehen, oder zuerst auf den Start und dann auf das Ziel tippen.";
   if (edTool === "ball") return "Tippe ins Feld für einen Ball. Auf ein Kind tippen gibt ihm einen Ball (nochmals tippen nimmt ihn weg).";
-  if (edTool === "bench") return "Tippe ins Feld für ein Bänkli. Tippe auf ein Bänkli, um es zu drehen.";
+  if (edTool === "bench") return "Tippe ins Feld für ein Bänkli. Jedes Tippen auf ein Bänkli dreht es um 45° (quer, schräg, hochkant).";
   if (edTool === "G") return "Tippe links oder rechts, um ein grosses Tor zu setzen.";
   return "Tippe ins Feld, um das Element zu setzen.";
 }

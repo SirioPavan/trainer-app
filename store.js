@@ -505,7 +505,7 @@ export async function addOwnExercise(g) {
 }
 // Übungs-Editor: eigene Übung neu anlegen oder bestehende eigene Übung ändern
 export async function saveOwnExercise(x) {
-  const data = { org: x.org, ablauf: x.ablauf, wett: x.wett, coach: x.coach, var: x.var, d: x.d, both: !!x.both, src: "Eigene Übung" };
+  const data = { org: x.org, ablauf: x.ablauf, wett: x.wett, coach: x.coach, var: x.var, d: x.d, photo: x.photo || null, photo_ar: x.photo ? x.photo_ar : null, both: !!x.both, src: "Eigene Übung" };
   Object.keys(data).forEach(k => (data[k] == null || data[k] === "" || (Array.isArray(data[k]) && !data[k].length)) && delete data[k]);
   const fields = { place: x.place, phase: x.ph, name: x.name.trim(), data };
   const old = x.id && state.exercises.find(e => e.id === x.id && e.team_id === TEAM && String(e.id).startsWith("own-"));
