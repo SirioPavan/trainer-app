@@ -41,11 +41,11 @@ Nummerierung: 1 Erste Schritte, 2 Übung erfassen, 3 Team importieren, 4 Anwesen
 6 Trainer einladen, 7 NDS-Export, 8 Turniere (Mundart). Eigene Stimmen: ungerade = Projektverantwortlicher, gerade = Stellvertretung.
 Aufnahmen kommen als Datei (Sprachmemos), werden mit Filter bereinigt (Rauschen, Klicks, Schmatzer) und Szene für Szene geschnitten.
 
-## Stand (08.12.2026, Cache v89)
+## Stand (09.12.2026, Cache v90)
 - Fertig: J+S-Coach mit Cockpit, Mannschaft anlegen, Hilfe mit 7 Videos, Feedback mit Push und Archiv, PDF-Fix iPhone.
 - Alle 8 Videos mit eigener Stimme (Sirio: 1, 5, 7, 8 · Röbby: 2, 3, 4, 6). Tipp-Kreis rot, auf roten Knöpfen automatisch weiss mit schwarzem Rand (gelb abgelehnt). Klick-Entferner nur in Stille; Sprechpausen im Satz max. 0,4 s. Video 4: Röbbys «Liste»-Satz gehört zu Szene 2.
 - Lernvideo «J+S Kinderfussball – das Wichtigste» unter «Wissen» (Computerstimme Thorsten, stufenneutral; `tools/videos/lern.py`), später evtl. Röbbys Stimme.
-- Abmeldungen (Vorschlag Röbby): Antippen schaltet da → abgemeldet → unentschuldigt → leer; Spalte `absence` in `attendance`/`tournament_attendance` (Migration abmeldung_33), Anzeige im Kader und in der Statistik «Abmeldungen»; NDS zählt nur «da».
+- Unentschuldigt (Vorschlag Röbby, Entscheid Sirio 09.12.): Antippen wie früher nur da ↔ leer (nicht da = abgemeldet). Ausnahme über Knopf «! Unentschuldigt …» (eigener Modus, Kinder orange markieren). Spalte `absence` in `attendance`/`tournament_attendance` (nur noch «unentschuldigt» genutzt, alte «abgemeldet»-Werte = normal gefehlt). Anzeige im Kader («2× unentsch.») und Statistik «Unentschuldigt gefehlt»; NDS zählt nur «da».
 - Übungs-Editor (Vorschläge Röbby): Werkzeug «Bänkli», jedes Tippen aufs Bänkli dreht es um 45° (Drehwinkel = 7. Element im Item, `rotate` in diagram.js). «Foto statt Skizze»: Bild wird auf 1000 px/JPEG verkleinert und als `data.photo` (+ `photo_ar`) in der Übung gespeichert, ersetzt die Skizze in Karte und PDF.
 - Automatische Wochensicherung läuft (erster Lauf 24.11.2026 erfolgreich, ca. 470 KB).
 

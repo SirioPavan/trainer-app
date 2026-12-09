@@ -321,7 +321,7 @@ function addDemoHistory(d) {
     d.trainings.push({ id, date: iso, start_time: wd === 1 ? "17:00" : "18:30", end_time: wd === 1 ? "18:30" : "20:00", place: "grass",
       thema: "Rasentraining", blocks: [], note: "Beispiel-Anwesenheit (Vorführung)" });
     d.attendance[id] = {}; (d.absence ||= {})[id] = {}; kids.forEach((p, i) => { const da = d.attendance[id][p.id] = rnd() < (i === 5 ? 0.5 : i % 4 === 0 ? 0.7 : 0.88);
-      if (!da) d.absence[id][p.id] = rnd() < (i === 5 ? 0.3 : 0.75) ? "abgemeldet" : "unentschuldigt"; });
+      if (!da && rnd() < (i === 5 ? 0.6 : 0.2)) d.absence[id][p.id] = "unentschuldigt"; });
   }
 }
 // Vorführung mit zwei getrennten Mannschaften: E (Beispieldaten) und G (leer gestartet, Plan automatisch erzeugt)

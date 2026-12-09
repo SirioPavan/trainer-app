@@ -447,24 +447,26 @@ function exCard(e, idx, t, surface, preview) {
 const attOpen = {};
 let editT = null;
 /* Anwesenheit (Kinder + Leiter/innen) – für Trainings und Turniere gleich */
-const ST_LABEL = { "": "nicht erfasst", da: "anwesend", ab: "abgemeldet", un: "unentschuldigt" };
+const ST_LABEL = { "": "nicht da", da: "anwesend", un: "unentschuldigt gefehlt" };
 // Abmeldungen eines Kindes über eine Liste von Anlässen zählen
-function absCount(p, evs) { let ab = 0, un = 0; evs.forEach(e => { const x = (state.absence[e.id] || {})[p.id]; if (x === "abgemeldet") ab++; else if (x === "unentschuldigt") un++; }); return { ab, un }; }
+function unCount(p, evs) { return evs.filter(e => (state.absence[e.id] || {})[p.id] === "unentschuldigt" && !(state.attendance[e.id] || {})[p.id]).length; }
+const unMode = {};   // pro Anlass: Modus «unentschuldigt markieren» (Ausnahme)
 function attSection(id) {
   const a = state.attendance[id] || {}, ap = activePlayers(), c = attCount({ id }), n = ap.length;
   const L = crewPeople().filter(p => p.user_id), la = state.leaders[id] || {}, lc = L.filter(p => la[p.user_id]).length;
   const chip = (attr, key, on, label) => `<button ${attr}="${key}" data-ev="${id}" aria-pressed="${!!on}"><span class="dot">${on ? "✓" : ""}</span><span>${esc(label)}</span></button>`;
   const ab = state.absence[id] || {};
-  const kid = p => { const st = a[p.id] ? "da" : ab[p.id] === "abgemeldet" ? "ab" : ab[p.id] === "unentschuldigt" ? "un" : "";
-    return `<button data-att="${p.id}" data-ev="${id}" data-st="${st}" aria-pressed="${st === "da"}" aria-label="${esc(p.name)}: ${ST_LABEL[st]}"><span class="dot">${{ da: "✓", ab: "A", un: "!" }[st] || ""}</span><span>${esc(p.name)}</span></button>`; };
-  const na = ap.filter(p => ab[p.id] === "abgemeldet").length, nu = ap.filter(p => ab[p.id] === "unentschuldigt").length;
+  const kid = p => { const st = a[p.id] ? "da" : ab[p.id] === "unentschuldigt" ? "un" : "";
+    return `<button data-att="${p.id}" data-ev="${id}" data-ks="${st}" aria-pressed="${st === "da"}" aria-label="${esc(p.name)}: ${ST_LABEL[st]}"><span class="dot">${{ da: "✓", un: "!" }[st] || ""}</span><span>${esc(p.name)}</span></button>`; };
+  const nu = ap.filter(p => !a[p.id] && ab[p.id] === "unentschuldigt").length, um = !!unMode[id];
   return `<section class="card pad stack">
-     <div class="sec-head"><h3>Anwesenheit</h3><span class="pill ${c ? "ok" : "open"}">${c}/${n} da${na ? ` · ${na} abgem.` : ""}${nu ? ` · ${nu} unentsch.` : ""}${L.length ? ` · ${lc} Leiter` : ""}</span></div>
+     <div class="sec-head"><h3>Anwesenheit</h3><span class="pill ${c ? "ok" : "open"}">${c}/${n} da${nu ? ` · ${nu} unentsch.` : ""}${L.length ? ` · ${lc} Leiter` : ""}</span></div>
      <div class="attbar"><i style="width:${n ? c / n * 100 : 0}%"></i></div>
      ${n ? `<details class="more" data-attd="${id}" ${(attOpen[id] ?? !c) ? "open" : ""}><summary>${c ? "Liste" : "Jetzt erfassen"}</summary>
-       <p class="small muted atthint">Antippen: <b>✓ da</b> → <b class="h-ab">A abgemeldet</b> → <b class="h-un">! unentschuldigt</b> → leer</p>
-       <div class="att">${ap.slice().sort((x, y) => x.name.localeCompare(y.name, "de")).map(kid).join("")}</div>
-       <div class="btnrow"><button class="btn ghost" data-all="${id}">Alle anwesend</button><button class="btn ghost" data-none="${id}">Zurücksetzen</button></div>
+       ${um ? `<p class="small atthint unhint"><b>! Unentschuldigt markieren:</b> Tippe die Kinder an, die ohne Abmeldung gefehlt haben.</p>` : ""}
+       <div class="att${um ? " unmode" : ""}">${ap.slice().sort((x, y) => x.name.localeCompare(y.name, "de")).map(kid).join("")}</div>
+       <div class="btnrow">${um ? `<button class="btn" data-unmode="${id}">Fertig</button>` : `<button class="btn ghost" data-all="${id}">Alle anwesend</button><button class="btn ghost" data-none="${id}">Zurücksetzen</button>
+         <button class="btn ghost unbtn" data-unmode="${id}">! Unentschuldigt …</button>`}</div>
        ${L.length && !lc && crewOn() ? (() => { const evo = state.trainings.find(t => t.id === id) || state.tournaments.find(u => u.id === id); const k = evo ? crew(evo).filter(c => c.st === "yes" && c.p.user_id).length : 0;
          return k ? `<button class="btn ghost small" data-leadplan="${id}">Eingeplante Trainer (${k}) als anwesend übernehmen</button>` : ""; })() : ""}
        ${L.length ? `<p class="lbl attl">Leiter/innen</p><div class="att">${L.map(p => chip("data-lead", p.user_id, la[p.user_id], p.display_name || p.email)).join("")}</div>` : ""}</details>`
@@ -478,8 +480,9 @@ function bindAtt() {
     act(async () => { for (const c of crew(evo).filter(c => c.st === "yes" && c.p.user_id)) await db.setLeader(ev, c.p.user_id, true); }, "Eingeplante Trainer übernommen"); });
   V.querySelectorAll("[data-attd]").forEach(d => d.ontoggle = () => { attOpen[d.dataset.attd] = d.open; });
   V.querySelectorAll("[data-att]").forEach(b => b.onclick = () => { const ev = b.dataset.ev, p = b.dataset.att; attOpen[ev] = true;
-    const nx = { "": "da", da: "ab", ab: "un", un: "" }[b.dataset.st || ""];   // leer → da → abgemeldet → unentschuldigt → leer
-    act(() => db.setAttendance(ev, p, nx === "da", nx === "ab" ? "abgemeldet" : nx === "un" ? "unentschuldigt" : null)); });
+    const st = b.dataset.ks || "", nx = unMode[ev] ? (st === "un" ? "" : "un") : (st === "da" ? "" : "da");   // normal: da ↔ leer; Ausnahme-Modus: unentschuldigt ↔ leer
+    act(() => db.setAttendance(ev, p, nx === "da", nx === "un" ? "unentschuldigt" : null)); });
+  V.querySelectorAll("[data-unmode]").forEach(b => b.onclick = () => { const ev = b.dataset.unmode; attOpen[ev] = true; unMode[ev] = !unMode[ev]; render(); });
   V.querySelectorAll("[data-lead]").forEach(b => b.onclick = () => { const ev = b.dataset.ev, u = b.dataset.lead; attOpen[ev] = true; act(() => db.setLeader(ev, u, !(state.leaders[ev] || {})[u])); });
   V.querySelectorAll("[data-all]").forEach(b => b.onclick = () => { attOpen[b.dataset.all] = true; act(() => db.setAllAttendance(b.dataset.all, true), "Alle anwesend"); });
   V.querySelectorAll("[data-none]").forEach(b => b.onclick = () => { attOpen[b.dataset.none] = true; act(() => db.setAllAttendance(b.dataset.none, false)); });
@@ -850,9 +853,9 @@ function viewStats() {
      <div class="kidstats">${s.byKid.map(k => `<div class="ks"><span class="kn">${esc(k.p.name)}</span>
        <span class="kbar"><i class="${lvl(k.pct)}" style="width:${k.of ? k.pct * 100 : 0}%"></i></span>
        <span class="kv">${k.of ? `${k.da}/${k.of} · ${pct(k.pct)}` : "–"}</span></div>`).join("")}</div>
-      ${(() => { const rows = s.byKid.map(k => ({ p: k.p, ...absCount(k.p, s.trs) })).filter(r => r.ab || r.un).sort((x, y) => y.un - x.un || y.ab - x.ab);
-        return rows.length ? `<h3 style="margin-top:8px">Abmeldungen</h3><div class="kidstats">${rows.map(r => `<div class="ks abs"><span class="kn">${esc(r.p.name)}</span>
-          <span class="kv"><span class="pill">${r.ab} abgemeldet</span> <span class="pill ${r.un ? "warn" : ""}">${r.un} unentschuldigt</span></span></div>`).join("")}</div>` : ""; })()}
+      ${(() => { const rows = s.byKid.map(k => ({ p: k.p, un: unCount(k.p, s.trs), miss: k.of - k.da })).filter(r => r.un).sort((x, y) => y.un - x.un);
+        return rows.length ? `<h3 style="margin-top:8px">Unentschuldigt gefehlt</h3><div class="kidstats">${rows.map(r => `<div class="ks abs"><span class="kn">${esc(r.p.name)}</span>
+          <span class="kv"><span class="pill warn">${r.un}× unentschuldigt</span> <span class="small muted">von ${r.miss}× gefehlt</span></span></div>`).join("")}</div>` : ""; })()}
      <p class="small muted">Gezählt werden nur Trainings mit erfasster Anwesenheit, und für jedes Kind erst ab seinem Eintritt ins Kader.</p></section>`;
 }
 const tel = n => n ? `<a href="tel:${esc(n.replace(/[^+\d]/g, ""))}">${esc(n)}</a>` : "";
@@ -926,11 +929,11 @@ function viewKader() {
   V.innerHTML = (isCoach() ? teamPick() : "") + seg + `
    <div class="sec-head"><h2>Kader ${esc(state.team.name)}</h2><span class="note">${ap.length} Kinder</span></div>
    <div class="card list">${ap.map(p => {
-     const da = past.filter(t => state.attendance[t.id][p.id]).length, ac = absCount(p, past);
+     const da = past.filter(t => state.attendance[t.id][p.id]).length, un = unCount(p, past);
      const open = openP === p.id;
      return `<button class="row prow" data-open-p="${p.id}" aria-expanded="${open}" style="grid-template-columns:38px minmax(0,1fr) auto">
        <span class="avatar">${esc(p.name[0] || "?")}</span>
-       <span class="mid"><b>${esc(p.name)}</b><span>${[p.year ? "Jg. " + p.year : "", past.length ? da + "/" + past.length + " Trainings" : "", ac.ab ? ac.ab + " abgem." : "", ac.un ? ac.un + " unentsch." : "", p.nds_id ? "NDS " + esc(p.nds_id) : "ohne NDS-Nr."].filter(Boolean).join(" · ")}</span></span>
+       <span class="mid"><b>${esc(p.name)}</b><span>${[p.year ? "Jg. " + p.year : "", past.length ? da + "/" + past.length + " Trainings" : "", un ? un + "× unentsch." : "", p.nds_id ? "NDS " + esc(p.nds_id) : "ohne NDS-Nr."].filter(Boolean).join(" · ")}</span></span>
        <span class="chev">${open ? "⌄" : "›"}</span></button>
        ${open ? `<div class="pdetail">${playerInfo(p) || `<p class="small muted pad">Keine weiteren Angaben. Importiere die Clubcorner-Liste, um Eltern-Kontakte zu ergänzen.</p>`}
          <div class="btnrow pad" style="margin-top:0;padding-top:0"><button class="btn ghost" data-edit="${p.id}">${editP === p.id ? "Bearbeiten schliessen" : "Bearbeiten"}</button></div></div>` : ""}
